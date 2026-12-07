@@ -6,7 +6,7 @@
         <item name="android:statusBarColor">#ffffff</item>
         <item name="android:navigationBarColor">#ffffff</item>
         <item name="android:windowLightStatusBar">true</item>
-        <item name="android:windowLightNavigationBar">true</item>
+        <!-- windowLightNavigationBar needs API 27: values-v27. -->
         <!-- No window animation. E-ink screens replace in one update. -->
         <item name="android:windowAnimationStyle">@null</item>
     </style>

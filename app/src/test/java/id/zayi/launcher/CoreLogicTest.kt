@@ -52,7 +52,7 @@ class CoreLogicTest {
         assertEquals((21..25).toList(), pageSlice(items, 1, 20))
         // Past the end clamps to the last page.
         assertEquals((21..25).toList(), pageSlice(items, 9, 20))
-        assertEquals(emptyList<Int>(), pageSlice(emptyList(), 0, 20))
+        assertEquals(emptyList<Int>(), pageSlice(emptyList<Int>(), 0, 20))
     }
 
     @Test
