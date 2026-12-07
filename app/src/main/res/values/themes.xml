@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- E-ink: pure black on pure white. No colour. -->
+    <style name="Theme.ZayiLauncher" parent="android:Theme.Material.NoActionBar">
+        <item name="android:windowBackground">#ffffff</item>
+        <item name="android:statusBarColor">#ffffff</item>
+        <item name="android:navigationBarColor">#ffffff</item>
+        <item name="android:windowLightStatusBar">true</item>
+        <item name="android:windowLightNavigationBar">true</item>
+        <!-- No window animation. E-ink screens replace in one update. -->
+        <item name="android:windowAnimationStyle">@null</item>
+    </style>
+</resources>
