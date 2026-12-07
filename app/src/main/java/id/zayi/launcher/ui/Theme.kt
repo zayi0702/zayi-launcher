@@ -1,6 +1,7 @@
 package id.zayi.launcher.ui
 
 import androidx.compose.foundation.Indication
+import androidx.compose.foundation.IndicationInstance
 import androidx.compose.foundation.LocalIndication
 import androidx.compose.foundation.interaction.InteractionSource
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -12,6 +13,7 @@ import androidx.compose.material3.lightColorScheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.drawscope.ContentDrawScope
 import androidx.compose.ui.text.PlatformTextStyle
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontFamily
@@ -114,9 +116,13 @@ fun ZayiLauncherTheme(inverted: Boolean, content: @Composable () -> Unit) {
 }
 
 /** Indication that draws nothing. E-ink has no ripple. */
-private object NoIndication : Indication {
+private object NoIndication : Indication, IndicationInstance {
     @Composable
     override fun rememberUpdatedInstance(
         interactionSource: InteractionSource,
-    ): Indication = this
+    ): IndicationInstance = this
+
+    override fun ContentDrawScope.drawIndication() {
+        drawContent()
+    }
 }
