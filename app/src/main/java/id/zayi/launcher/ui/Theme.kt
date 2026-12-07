@@ -1,6 +1,8 @@
 package id.zayi.launcher.ui
 
+import androidx.compose.foundation.Indication
 import androidx.compose.foundation.LocalIndication
+import androidx.compose.foundation.interaction.InteractionSource
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Shapes
@@ -95,7 +97,7 @@ fun ZayiLauncherTheme(inverted: Boolean, content: @Composable () -> Unit) {
         surfaceContainerLowest = bg,
     )
     // No ripple. Press feedback is the next screen, in one update.
-    CompositionLocalProvider(LocalIndication provides null) {
+    CompositionLocalProvider(LocalIndication provides NoIndication) {
         MaterialTheme(
             colorScheme = scheme,
             typography = einkTypography,
@@ -109,4 +111,12 @@ fun ZayiLauncherTheme(inverted: Boolean, content: @Composable () -> Unit) {
             content = content,
         )
     }
+}
+
+/** Indication that draws nothing. E-ink has no ripple. */
+private object NoIndication : Indication {
+    @Composable
+    override fun rememberUpdatedInstance(
+        interactionSource: InteractionSource,
+    ): Indication = this
 }
