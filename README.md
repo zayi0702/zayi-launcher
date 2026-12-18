@@ -7,7 +7,10 @@ No server. No sign-in.
 Design read: an e-ink home screen for one reader. The main
 job is to open a book app fast, with no motion and no
 colour. Pure black on pure white. White on black is a
-toggle. Static screens replace in one update.
+toggle. Static screens replace in one update. Premium is
+print quality: serif clock and titles, sharp square
+corners like the icon mark, one spacing rhythm, matching
+bordered icon tiles. Full audit and tokens: DESIGN-1.0.2.md.
 
 ## What it does
 
@@ -54,6 +57,12 @@ toggle. Static screens replace in one update.
   Scroll smears on e-ink.
 - Tap targets at least 56dp, bordered buttons. Reason:
   the border shows what can be tapped, with no colour.
+- Press inverts in one frame. Focus border is 4dp.
+  Disabled is grey. Loading shows static blocks and a
+  progress bar. Reason: every state must read on e-ink
+  with no motion and no colour.
+- Settings and Changelog page. Nothing scrolls.
+  Reason: scroll smears on e-ink.
 - The clock updates once per minute. Reason: no needless
   redraws. Battery and Wi-Fi refresh with it.
 - `QUERY_ALL_PACKAGES` in the manifest. Reason: a launcher

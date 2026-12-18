@@ -24,7 +24,14 @@ import androidx.compose.ui.graphics.asImageBitmap
  */
 class AppRepository(private val context: Context) {
 
-    private val iconCache = mutableMapOf<String, ImageBitmap?>()
+    // Bounded cache. 128px icons: big icon is 72dp, so 128px
+    // is sharp on the B6 and uses half the memory of 192px.
+    private val iconCache =
+        object : LinkedHashMap<String, ImageBitmap?>(64, 0.75f, true) {
+            override fun removeEldestEntry(
+                eldest: Map.Entry<String, ImageBitmap?>,
+            ): Boolean = size > 96
+        }
 
     fun loadApps(): List<AppEntry> {
         val pm = context.packageManager
@@ -46,12 +53,14 @@ class AppRepository(private val context: Context) {
     }
 
     /** App icon as a bitmap, kept in memory. Null means no icon. */
+    // Synchronized: package broadcasts clear on IO thread.
+    @Synchronized
     fun icon(app: AppEntry): ImageBitmap? {
         if (iconCache.containsKey(app.key)) return iconCache[app.key]
         val bitmap = runCatching {
             val drawable = context.packageManager.getActivityIcon(
                 ComponentName(app.packageName, app.className))
-            val size = 192
+            val size = 128
             val bmp = Bitmap.createBitmap(size, size, Bitmap.Config.ARGB_8888)
             val canvas = Canvas(bmp)
             drawable.setBounds(0, 0, size, size)
@@ -62,7 +71,15 @@ class AppRepository(private val context: Context) {
         return bitmap
     }
 
-    fun clearIconCache() = iconCache.clear()
+    /** Drop one package's icons, or all when package is null. */
+    @Synchronized
+    fun clearIconCache(packageName: String? = null) {
+        if (packageName == null) {
+            iconCache.clear()
+        } else {
+            iconCache.keys.removeAll { it.startsWith("$packageName/") }
+        }
+    }
 
     /** Open an app. False means Android could not open it. */
     fun launch(app: AppEntry): Boolean = runCatching {

@@ -18,12 +18,12 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.toArgb
@@ -50,7 +50,9 @@ import id.zayi.launcher.ui.SettingsScreen
 import id.zayi.launcher.ui.UPDATE_REPO
 import id.zayi.launcher.ui.UpdateScreen
 import id.zayi.launcher.ui.ZayiLauncherTheme
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 
 class ZayiApp : Application()
 
@@ -137,7 +139,8 @@ private fun LauncherRoot(
     // Black bars on inverted screens, white bars otherwise.
     val activity = context as? ComponentActivity
     val bg = MaterialTheme.colorScheme.background
-    SideEffect {
+    // Only when invert changes, not on every recompose.
+    LaunchedEffect(settings.inverted) {
         activity?.window?.let { window ->
             window.statusBarColor = bg.toArgb()
             window.navigationBarColor = bg.toArgb()
@@ -156,20 +159,32 @@ private fun LauncherRoot(
         }
     }
 
-    // Back from another app: the app list may have changed.
+    // Back from another app: only the home-app state can
+    // change with no package broadcast. Installs, removals,
+    // and changes arrive by broadcast below. No full reload
+    // on every resume: that was a second load at cold start
+    // and a stall on every return home.
     LaunchedEffect(resumeSignal) {
         if (resumeSignal > 0) {
-            apps = repo.loadApps()
             isDefaultHome = repo.isDefaultHome()
         }
     }
+    val scope = rememberCoroutineScope()
 
     // Installs and removals update the list at once.
     DisposableEffect(Unit) {
         val receiver = object : BroadcastReceiver() {
             override fun onReceive(ctx: Context, intent: Intent) {
-                repo.clearIconCache()
-                apps = repo.loadApps()
+                // Reload off the main thread. Drop only the
+                // changed package's icons, not every icon.
+                val pkg = intent.data?.schemeSpecificPart
+                scope.launch {
+                    val fresh = withContext(Dispatchers.IO) {
+                        repo.clearIconCache(pkg)
+                        repo.loadApps()
+                    }
+                    apps = fresh
+                }
             }
         }
         val filter = IntentFilter().apply {
@@ -245,6 +260,7 @@ private fun LauncherRoot(
                 apps = visible,
                 repo = repo,
                 onBack = { screen = Screen.HOME },
+                onSettings = { screen = Screen.SETTINGS },
                 onLaunch = ::launch,
                 onOptions = { openOptions(it, Screen.DRAWER) },
             )
@@ -288,6 +304,8 @@ private fun LauncherRoot(
                 } else {
                     OptionsScreen(
                         app = app,
+                        icon = repo.icon(app),
+                        inverted = settings.inverted,
                         isFavorite = app.key in settings.favorites,
                         isHidden = app.key in settings.hidden,
                         onBack = { goBack() },

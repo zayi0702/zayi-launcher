@@ -51,6 +51,7 @@ class SettingsStore(context: Context) {
 
     fun update(transform: (LauncherSettings) -> LauncherSettings) {
         val next = transform(_settings.value)
+        if (next == _settings.value) return
         _settings.value = next
         prefs.edit()
             .putBoolean("inverted", next.inverted)

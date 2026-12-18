@@ -2,6 +2,7 @@ package id.zayi.launcher
 
 import id.zayi.launcher.data.AppEntry
 import id.zayi.launcher.data.batteryText
+import id.zayi.launcher.data.changelogPages
 import id.zayi.launcher.data.clampPage
 import id.zayi.launcher.data.favoriteApps
 import id.zayi.launcher.data.hiddenApps
@@ -169,5 +170,23 @@ class CoreLogicTest {
         assertEquals("1.0.0", releases[0].version)
         assertEquals("2026-12-07", releases[0].date)
         assertTrue(releases[0].blocks.any { it.contains("Home screen") })
+    }
+
+    @Test
+    fun changelogPagesFitBudget() {
+        val blocks = List(10) { "x".repeat(76) }
+        val pages = changelogPages(blocks, charsPerLine = 38, lineBudget = 9)
+        // Each block costs 3 lines, so 3 blocks per page.
+        assertEquals(listOf(3, 3, 3, 1), pages.map { it.size })
+        assertEquals(blocks, pages.flatten())
+    }
+
+    @Test
+    fun changelogPagesEmptyAndLongBlock() {
+        assertEquals(listOf(emptyList<String>()), changelogPages(emptyList()))
+        val long = "y".repeat(38 * 40)
+        val pages = changelogPages(listOf("short", long, "short"))
+        assertEquals(3, pages.size)
+        assertEquals(listOf(long), pages[1])
     }
 }

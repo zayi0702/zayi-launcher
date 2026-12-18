@@ -11,13 +11,15 @@ data class AppEntry(
     val packageName: String,
     val className: String,
 ) {
-    val key: String get() = "$packageName/$className"
+    // Computed once. Sort and search read these many times.
+    val key: String = "$packageName/$className"
+    val labelLower: String = label.lowercase()
 }
 
 /** Apps in name order. Same name: package order, so pages stay put. */
 fun sortApps(apps: List<AppEntry>): List<AppEntry> =
     apps.sortedWith(
-        compareBy<AppEntry> { it.label.lowercase() }
+        compareBy<AppEntry> { it.labelLower }
             .thenBy { it.packageName }
             .thenBy { it.className })
 
@@ -52,7 +54,7 @@ fun searchApps(apps: List<AppEntry>, query: String): List<AppEntry> {
     val starts = mutableListOf<AppEntry>()
     val holds = mutableListOf<AppEntry>()
     for (app in sortApps(apps)) {
-        val label = app.label.lowercase()
+        val label = app.labelLower
         when {
             label.startsWith(q) -> starts.add(app)
             label.contains(q) -> holds.add(app)
@@ -108,6 +110,36 @@ fun wifiText(wifiOn: Boolean, connected: Boolean, ssid: String?): String {
 
 /** Grid columns for an icon size choice. */
 enum class IconSize(val label: String, val columns: Int, val iconDp: Int) {
-    NORMAL("Normal icons", 4, 56),
-    BIG("Big icons", 3, 72),
+    NORMAL("Normal", 4, 56),
+    BIG("Big", 3, 72),
+}
+
+/**
+ * Split changelog blocks into pages that fit on screen.
+ * No scroll on e-ink. Each block costs its wrapped lines
+ * plus one blank line. A long block gets a page alone.
+ */
+fun changelogPages(
+    blocks: List<String>,
+    charsPerLine: Int = 38,
+    lineBudget: Int = 24,
+): List<List<String>> {
+    if (blocks.isEmpty()) return listOf(emptyList())
+    val pages = mutableListOf<List<String>>()
+    var current = mutableListOf<String>()
+    var used = 0
+    for (block in blocks) {
+        val lines = block.lines().sumOf { line ->
+            maxOf(1, (line.length + charsPerLine - 1) / charsPerLine)
+        } + 1
+        if (current.isNotEmpty() && used + lines > lineBudget) {
+            pages.add(current)
+            current = mutableListOf()
+            used = 0
+        }
+        current.add(block)
+        used += lines
+    }
+    if (current.isNotEmpty()) pages.add(current)
+    return pages
 }

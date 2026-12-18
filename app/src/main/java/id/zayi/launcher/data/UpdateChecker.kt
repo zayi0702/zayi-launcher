@@ -242,9 +242,15 @@ data class UpdateInfo(
  * against the hash line in the release notes.
  */
 class UpdateChecker(private val context: Context) {
-    private val http = OkHttpClient.Builder()
-        .connectTimeout(15, TimeUnit.SECONDS).readTimeout(60, TimeUnit.SECONDS).build()
-    private val json = Json { ignoreUnknownKeys = true; isLenient = true }
+    // Lazy: no client cost at launch when no check is due.
+    private val http by lazy {
+        OkHttpClient.Builder()
+            .connectTimeout(15, TimeUnit.SECONDS)
+            .readTimeout(60, TimeUnit.SECONDS).build()
+    }
+    private val json by lazy {
+        Json { ignoreUnknownKeys = true; isLenient = true }
+    }
 
     /**
      * Returns update info, or null when current.
@@ -469,12 +475,23 @@ class UpdateChecker(private val context: Context) {
                             java.io.FileOutputStream(part, done > 0)
                                 .use { output ->
                                     val buffer = ByteArray(64 * 1024)
+                                    var lastPercent = -1
                                     while (true) {
                                         val read = input.read(buffer)
                                         if (read < 0) break
                                         output.write(buffer, 0, read)
                                         done += read
-                                        onProgress(done, total)
+                                        // E-ink: report per percent,
+                                        // not per 64 KB chunk.
+                                        val percent = if (total > 0) {
+                                            (done * 100 / total).toInt()
+                                        } else {
+                                            -1
+                                        }
+                                        if (percent != lastPercent) {
+                                            lastPercent = percent
+                                            onProgress(done, total)
+                                        }
                                     }
                                 }
                         }
